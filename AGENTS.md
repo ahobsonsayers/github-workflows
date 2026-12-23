@@ -1,0 +1,31 @@
+# AGENTS.md
+
+Reusable GitHub Actions workflows consumed by projects as `ahobsonsayers/github-workflows/.github/workflows/<name>.yaml@main`.
+
+## Rules
+
+- Look for and follow any code style skill available, including its GitHub Actions reference. The skill name may vary.
+- Every workflow is `workflow_call` only. Keep inputs explicit and hyphenated.
+- No header comments in workflow files. Caller requirements, permissions, and usage live in `README.md`.
+- Add or update a workflow section and the Contents list in `README.md` when changing inputs or behavior. Keep caller `permissions:` above `jobs:` in examples.
+- Put permissions at top level with least scope. Use job-level permissions only when a job needs a different scope.
+- No context expressions (`${{ }}`) inside `run:`. Bind values through `env:`. Assign before export. Exit early instead of nesting guards.
+- Use "artifact" consistently, not "asset", in the Flutter build workflow and docs.
+
+## Workflow behavior
+
+- Docker images default to `ghcr.io`. Registry credentials are only needed for other registries. `docker-build-push.yaml` always adds a `sha-<github.sha>` tag alongside caller tags.
+- `release.yaml` creates a tag and GitHub release from `commit`, maps `fallback-bump` to `default_bump`, skips PR events, and optionally promotes `sha-<commit>` to `latest` and the release tag.
+- `flutter-build.yaml` requires `app-name` and renames `app-*.apk` to `<app-name>-*.apk`. Always uploads the `flutter-apk` workflow artifact. `release-name` is required when uploading release artifacts and sets both release name and tag name. Release upload uses `softprops/action-gh-release` and can create the tag and release if missing.
+- Python lint reads the Python version from `pyproject.toml` and runs `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, and `uv run ty check .`.
+- Go lint reads the Go version from `go.mod` and runs `golangci-lint`. Flutter lint uses stable Flutter, `flutter analyze`, and `dart format --output=none --set-exit-if-changed .`.
+
+## Verification
+
+No test suite. Check changed workflow YAML with:
+
+```bash
+uv run --no-project --with pyyaml python -c 'import yaml; yaml.safe_load(open(".github/workflows/<name>.yaml"))'
+```
+
+Run `bash -n` on changed shell blocks when editing validation or upload logic.
