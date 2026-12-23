@@ -5,7 +5,7 @@ Reusable GitHub Actions workflows consumed by projects as `ahobsonsayers/github-
 ## Rules
 
 - Look for and follow any code style skill available, including its GitHub Actions reference. The skill name may vary.
-- Every workflow is `workflow_call` only. Keep inputs explicit and hyphenated.
+- Every reusable workflow has `workflow_call`. Keep inputs explicit and hyphenated. `.github/workflows/github-actions-lint.yaml` also runs on push and pull requests to `main` for this repo's CI.
 - No header comments in workflow files. Caller requirements, permissions, and usage live in `README.md`.
 - Add or update a workflow section and the Contents list in `README.md` when changing inputs or behavior. Keep caller `permissions:` above `jobs:` in examples.
 - Put permissions at top level with least scope. Use job-level permissions only when a job needs a different scope.
@@ -22,10 +22,11 @@ Reusable GitHub Actions workflows consumed by projects as `ahobsonsayers/github-
 
 ## Verification
 
-No test suite. Check changed workflow YAML with:
+No test suite. CI runs actionlint and yamllint on workflow changes. Run them locally with:
 
 ```bash
-uv run --no-project --with pyyaml python -c 'import yaml; yaml.safe_load(open(".github/workflows/<name>.yaml"))'
+docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:latest
+uvx yamllint .github
 ```
 
 Run `bash -n` on changed shell blocks when editing validation or upload logic.
