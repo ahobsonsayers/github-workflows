@@ -1,8 +1,3 @@
-# Build & Push a Docker Image.
-# The calling workflow MUST:
-# - pass `secrets: inherit`
-# - have `DOCKER_REGISTRY_USERNAME` variable and `DOCKER_REGISTRY_PASSWORD` secret set UNLESS using ghcr.io registry (these can be auto inferred for ghcr.io)
-
 name: Build & Push Docker Image
 
 on:
