@@ -77,7 +77,7 @@ jobs:
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --$BUILD_MODE
+        run: flutter build apk "--$BUILD_MODE"
         env:
           BUILD_MODE: ${{ inputs.build-mode }}
 

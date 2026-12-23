@@ -198,6 +198,8 @@ jobs:
               '.digest | to_entries[] | "\($IMAGE_NAME)@\(.value)"'
           )
 
+          # TAG_FLAGS expands to multiple -t arguments, so word splitting is intended.
+          # shellcheck disable=SC2086
           docker buildx imagetools create \
             $TAG_FLAGS \
             $DIGESTS
