@@ -188,11 +188,14 @@ jobs:
       - name: Push tags
         id: push-tags
         run: |
-          TAGS_FLAGS=""
+          TAG_FLAGS=""
           while read -r TAG; do
             [ -z "$TAG" ] && continue
-            TAGS_FLAGS="$TAGS_FLAGS -t $IMAGE_NAME:$TAG"
+            TAG_FLAGS="$TAG_FLAGS -t $IMAGE_NAME:$TAG"
           done <<<"$TAGS_INPUT"
+
+          SHA_TAG="sha-$BUILD_SHA"
+          TAG_FLAGS="$TAG_FLAGS -t $IMAGE_NAME:$SHA_TAG"
 
           DIGESTS=$(
             echo "$DIGESTS_JSON" |
@@ -201,14 +204,16 @@ jobs:
           )
 
           docker buildx imagetools create \
-            $TAGS_FLAGS \
+            $TAG_FLAGS \
             $DIGESTS
 
           echo "
           Tags: $TAGS_INPUT
+          SHA tag: $SHA_TAG
           Digests: $DIGESTS
           "
         env:
           IMAGE_NAME: ${{ inputs.image-registry }}/${{ inputs.image-name }}
           DIGESTS_JSON: ${{ steps.get-digests.outputs.result }}
           TAGS_INPUT: ${{ inputs.image-tags }}
+          BUILD_SHA: ${{ github.sha }}
