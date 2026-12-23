@@ -12,9 +12,9 @@ on:
         type: string
         default: Dockerfile
       image-registry:
-        description: Docker image registry (defaults to Docker Hub)
+        description: Docker image registry (defaults to ghcr.io)
         type: string
-        default: docker.io
+        default: ghcr.io
       image-name:
         description: Docker image name
         type: string
