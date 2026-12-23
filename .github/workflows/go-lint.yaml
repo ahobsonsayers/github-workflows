@@ -21,5 +21,5 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Run lint
+      - name: Lint code
         uses: golangci/golangci-lint-action@v8
