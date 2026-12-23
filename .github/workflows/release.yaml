@@ -1,0 +1,135 @@
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: Branch, tag or commit hash
+        type: string
+        default: main
+      fallback-bump:
+        description: Fallback Version Bump (if none found in commit messages)
+        type: string
+        default: patch
+      image-registry:
+        description: Docker image registry (defaults to ghcr.io)
+        type: string
+        default: ghcr.io
+      image-name:
+        description: Docker image name (required to promote the image)
+        type: string
+        default: ''
+      promote-image:
+        description: Promote the image to latest and the release tag
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  create-release:
+    name: Create release
+    if: github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.tag.outputs.new_tag }}
+      sha: ${{ steps.get-sha.outputs.sha }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+
+      - name: Get commit sha
+        id: get-sha
+        run: |
+          SHA=$(git rev-parse HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Create tag
+        id: tag
+        uses: mathieudutour/github-tag-action@v7
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          default_bump: ${{ inputs.fallback-bump }}
+          release_branches: .*
+          commit_sha: ${{ steps.get-sha.outputs.sha }}
+          create_annotated_tag: true
+
+      - name: Create release
+        if: steps.tag.outputs.new_tag != ''
+        uses: softprops/action-gh-release@v3
+        with:
+          name: ${{ steps.tag.outputs.new_tag }}
+          tag_name: ${{ steps.tag.outputs.new_tag }}
+          generate_release_notes: true
+
+  promote-image:
+    name: Promote image
+    needs: [create-release]
+    if: inputs.promote-image && inputs.image-name != '' && needs.create-release.outputs.tag != '' && github.event_name != 'pull_request' && github.event_name != 'pull_request_target'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    timeout-minutes: 10
+
+    env:
+      REGISTRY_USERNAME: ${{ inputs.image-registry == 'ghcr.io' && github.actor || vars.DOCKER_REGISTRY_USERNAME }}
+      REGISTRY_PASSWORD: ${{ inputs.image-registry == 'ghcr.io' && secrets.GITHUB_TOKEN || secrets.DOCKER_REGISTRY_PASSWORD }}
+
+    steps:
+      - name: Check registry secrets are set
+        if: inputs.image-registry != 'ghcr.io'
+        run: |
+          if [ -z "$REGISTRY_USERNAME" ] || [ -z "$REGISTRY_PASSWORD" ]; then
+            echo "::error::DOCKER_REGISTRY_USERNAME variable and DOCKER_REGISTRY_PASSWORD secret must be set (pass 'secrets: inherit')"
+            exit 1
+          fi
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ inputs.image-registry }}
+          username: ${{ env.REGISTRY_USERNAME }}
+          password: ${{ env.REGISTRY_PASSWORD }}
+
+      - name: Promote image
+        run: |
+          SOURCE_IMAGE="$IMAGE_NAME:sha-$COMMIT_SHA"
+          LATEST_TAG="$IMAGE_NAME:latest"
+          RELEASE_IMAGE="$IMAGE_NAME:$RELEASE_TAG"
+
+          INSPECT_STATUS=0
+          INSPECT_OUTPUT=$(docker buildx imagetools inspect "$SOURCE_IMAGE" 2>&1) || INSPECT_STATUS=$?
+
+          if [ "$INSPECT_STATUS" -ne 0 ] && ! echo "$INSPECT_OUTPUT" | grep -qiE 'not found|manifest unknown|no such manifest|repository does not exist'; then
+            echo "::error::Failed to inspect $SOURCE_IMAGE: $INSPECT_OUTPUT"
+            exit 1
+          fi
+
+          if [ "$INSPECT_STATUS" -ne 0 ]; then
+            echo "::warning::Skipping image promotion, $SOURCE_IMAGE not found"
+            exit 0
+          fi
+
+          docker buildx imagetools create \
+            -t "$LATEST_TAG" \
+            -t "$RELEASE_IMAGE" \
+            "$SOURCE_IMAGE"
+        env:
+          IMAGE_NAME: ${{ inputs.image-registry }}/${{ inputs.image-name }}
+          COMMIT_SHA: ${{ needs.create-release.outputs.sha }}
+          RELEASE_TAG: ${{ needs.create-release.outputs.tag }}
