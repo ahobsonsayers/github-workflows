@@ -9,6 +9,7 @@ Generic reusable GitHub workflows for my projects.
 - [Go Lint](#go-lint)
 - [Python Lint](#python-lint)
 - [Flutter Lint](#flutter-lint)
+- [Flutter Build](#flutter-build)
 - [Release](#release)
 
 ## Docker Build & Push
@@ -84,6 +85,25 @@ permissions:
 jobs:
   lint:
     uses: ahobsonsayers/github-workflows/.github/workflows/flutter-lint.yaml@main
+```
+
+## Flutter Build
+
+Builds an APK with `flutter build apk` and uploads it as the `flutter-apk` workflow artifact. `app-name` is required and renames `app-*.apk` files to `<app-name>-*.apk` before upload. `build-mode` defaults to `release` and maps to `--release`, `--debug`, or `--profile`. `release-name` is required when uploading and used as both the release tag and release name. Set `upload-release-artifacts: true` to attach `build/app/outputs/flutter-apk/*.apk` to a release; it requires `contents: write`. `prerelease: true` marks the release as a prerelease. `clobber: true` overwrites artifacts with the same name. Creates the tag and release if missing.
+
+For a rolling `develop` prerelease on push to `main`, pass `app-name: my-app`, `upload-release-artifacts: true`, `release-name: develop`, `prerelease: true`, and `clobber: true`.
+
+```yaml
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ahobsonsayers/github-workflows/.github/workflows/flutter-build.yaml@main
+    with:
+      app-name: my-app
+      release-name: v1.2.3
+      upload-release-artifacts: true
 ```
 
 ## Release
