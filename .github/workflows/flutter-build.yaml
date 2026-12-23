@@ -1,0 +1,110 @@
+name: Build Flutter
+
+on:
+  workflow_call:
+    inputs:
+      app-name:
+        description: App name used for APK filenames
+        type: string
+        required: true
+      build-mode:
+        description: Build mode (debug, profile or release)
+        type: string
+        default: release
+      upload-release-artifacts:
+        description: Attach built APKs to a GitHub release
+        type: boolean
+        default: false
+      release-name:
+        description: Release name - also used as tag name if tag is created (required when uploading release artifacts)
+        type: string
+        default: ''
+      prerelease:
+        description: Mark the release as a prerelease
+        type: boolean
+        default: false
+      clobber:
+        description: Overwrite existing release artifacts with the same name
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Flutter
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Validate inputs
+        run: |
+          case "$BUILD_MODE" in
+            debug|profile|release)
+              ;;
+            *)
+              echo "::error::Invalid build-mode: $BUILD_MODE. Must be one of: debug, profile, release"
+              exit 1
+              ;;
+          esac
+
+          if [ -z "$APP_NAME" ]; then
+            echo "::error::app-name is required"
+            exit 1
+          fi
+
+          if [ "$UPLOAD_RELEASE_ARTIFACTS" = "true" ] && [ -z "$RELEASE_NAME" ]; then
+            echo "::error::release-name is required when upload-release-artifacts is true"
+            exit 1
+          fi
+        env:
+          APP_NAME: ${{ inputs.app-name }}
+          BUILD_MODE: ${{ inputs.build-mode }}
+          UPLOAD_RELEASE_ARTIFACTS: ${{ inputs.upload-release-artifacts }}
+          RELEASE_NAME: ${{ inputs.release-name }}
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --$BUILD_MODE
+        env:
+          BUILD_MODE: ${{ inputs.build-mode }}
+
+      - name: Rename APKs
+        run: |
+          APK_DIR="build/app/outputs/flutter-apk"
+          while read -r APK; do
+            BASE="$(basename "$APK")"
+            RENAMED="$APP_NAME-${BASE#app-}"
+            mv "$APK" "$APK_DIR/$RENAMED"
+          done < <(find "$APK_DIR" -name 'app-*.apk' -type f)
+        env:
+          APP_NAME: ${{ inputs.app-name }}
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: flutter-apk
+          path: build/app/outputs/flutter-apk/*.apk
+
+      - name: Upload release artifacts
+        if: inputs.upload-release-artifacts
+        uses: softprops/action-gh-release@v3
+        with:
+          name: ${{ inputs.release-name }}
+          tag_name: ${{ inputs.release-name }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ inputs.prerelease }}
+          files: build/app/outputs/flutter-apk/*.apk
+          overwrite_files: ${{ inputs.clobber }}
