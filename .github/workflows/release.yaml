@@ -24,6 +24,11 @@ on:
         type: boolean
         default: true
 
+    outputs:
+      tag:
+        description: Created release tag
+        value: ${{ jobs.create-release.outputs.tag }}
+
 permissions:
   contents: read
 

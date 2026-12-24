@@ -136,7 +136,7 @@ Requires:
   - `DOCKER_REGISTRY_USERNAME` variable
   - `DOCKER_REGISTRY_PASSWORD` secret
 
-Uses `commit` (default `main`) and `fallback-bump` (default `patch`). Promotes `sha-<commit sha>` to `latest` and the release tag when `image-name` is set. Set `promote-image: false` to disable promotion.
+Uses `commit` (default `main`) and `fallback-bump` (default `patch`). Exposes the created release tag as the `tag` output. Promotes `sha-<commit sha>` to `latest` and the release tag when `image-name` is set. Set `promote-image: false` to disable promotion.
 
 ```yaml
 permissions:
