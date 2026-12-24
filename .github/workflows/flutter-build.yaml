@@ -11,6 +11,10 @@ on:
         description: Build mode (debug, profile or release)
         type: string
         default: release
+      sign-build:
+        description: Sign APKs (requires signing key secrets to be set)
+        type: boolean
+        default: false
       upload-release-artifacts:
         description: Attach built APKs to a GitHub release
         type: boolean
@@ -28,6 +32,14 @@ on:
         type: boolean
         default: false
 
+    secrets:
+      KEYSTORE_BASE64:
+        description: Base64 encoded contents of the Android signing keystore file
+        required: false
+      KEY_PROPERTIES:
+        description: Contents of Android key properties file
+        required: false
+
 permissions:
   contents: write
 
@@ -40,6 +52,11 @@ jobs:
     steps:
       - name: Validate inputs
         run: |
+          if [ -z "$APP_NAME" ]; then
+            echo "::error::app-name is required"
+            exit 1
+          fi
+
           case "$BUILD_MODE" in
             debug|profile|release)
               ;;
@@ -49,8 +66,8 @@ jobs:
               ;;
           esac
 
-          if [ -z "$APP_NAME" ]; then
-            echo "::error::app-name is required"
+          if [ "$SIGN_BUILD" = "true" ] && { [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEY_PROPERTIES" ]; }; then
+            echo "::error::KEYSTORE_BASE64 and KEY_PROPERTIES secrets are required when sign-build is true"
             exit 1
           fi
 
@@ -61,11 +78,25 @@ jobs:
         env:
           APP_NAME: ${{ inputs.app-name }}
           BUILD_MODE: ${{ inputs.build-mode }}
+          SIGN_BUILD: ${{ inputs.sign-build }}
           UPLOAD_RELEASE_ARTIFACTS: ${{ inputs.upload-release-artifacts }}
           RELEASE_NAME: ${{ inputs.release-name }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
 
       - name: Checkout code
         uses: actions/checkout@v7
+
+      - name: Configure Android signing
+        if: inputs.sign-build
+        run: |
+          STORE_FILE="$GITHUB_WORKSPACE/android/upload-keystore.jks"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$STORE_FILE"
+          echo "$KEY_PROPERTIES" > android/key.properties
+          sed -i "s|^storeFile=.*|storeFile=$STORE_FILE|" android/key.properties
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
 
       - name: Setup flutter
         uses: subosito/flutter-action@v2

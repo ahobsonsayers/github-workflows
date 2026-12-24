@@ -119,6 +119,10 @@ Builds split APKs with `flutter build apk --split-per-abi` and uploads them as t
 
 - `app-name` is required and renames `app-*.apk` to `<app-name>-*.apk`.
 - `build-mode` is `debug`, `profile`, or `release` (default).
+- `sign-build: true` signs the APKs with a release keystore. Requires these repository secrets:
+  - `KEYSTORE_BASE64`: base64-encoded keystore file
+  - `KEY_PROPERTIES`: contents of `android/key.properties`
+  Writes the keystore to `android/upload-keystore.jks`, writes `KEY_PROPERTIES` to `android/key.properties`, and points its `storeFile` at the absolute keystore path.
 - `upload-release-artifacts: true` attaches `build/app/outputs/flutter-apk/*.apk` to a release and requires `contents: write`.
 - `release-name` is required when uploading and sets both the tag and release name.
 - `prerelease: true` marks the release as a prerelease.
@@ -133,10 +137,14 @@ permissions:
 jobs:
   build:
     uses: ahobsonsayers/github-workflows/.github/workflows/flutter-build.yaml@main
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
     with:
       app-name: my-app
       release-name: v1.2.3
       upload-release-artifacts: true
+      sign-build: true
 ```
 
 ## Release
