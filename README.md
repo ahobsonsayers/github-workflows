@@ -32,11 +32,11 @@ permissions:
 jobs:
   build:
     uses: ahobsonsayers/github-workflows/.github/workflows/docker-build-push.yaml@main
-    secrets: inherit
     with:
       image-name: ahobsonsayers/my-app
       image-tags: |
         latest
+    secrets: inherit
 ```
 
 ## Docker Update App Version
@@ -137,14 +137,14 @@ permissions:
 jobs:
   build:
     uses: ahobsonsayers/github-workflows/.github/workflows/flutter-build.yaml@main
-    secrets:
-      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-      KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
     with:
       app-name: my-app
       release-name: v1.2.3
       upload-release-artifacts: true
       sign-build: true
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
 ```
 
 ## Release
@@ -166,7 +166,7 @@ permissions:
 jobs:
   release:
     uses: ahobsonsayers/github-workflows/.github/workflows/release.yaml@main
-    secrets: inherit
     with:
       image-name: ahobsonsayers/my-app
+    secrets: inherit
 ```
