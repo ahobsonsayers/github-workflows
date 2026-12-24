@@ -9,6 +9,7 @@ Generic reusable GitHub workflows for my projects.
 - [GitHub Actions Lint](#github-actions-lint)
 - [Go Lint](#go-lint)
 - [Python Lint](#python-lint)
+- [Python Test](#python-test)
 - [Flutter Lint](#flutter-lint)
 - [Flutter Build](#flutter-build)
 - [Release](#release)
@@ -88,6 +89,17 @@ permissions:
 jobs:
   lint:
     uses: ahobsonsayers/github-workflows/.github/workflows/python-lint.yaml@main
+```
+
+## Python Test
+
+```yaml
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ahobsonsayers/github-workflows/.github/workflows/python-test.yaml@main
 ```
 
 ## Flutter Lint
