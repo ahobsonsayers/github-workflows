@@ -103,9 +103,16 @@ jobs:
 
 ## Flutter Build
 
-Builds an APK with `flutter build apk` and uploads it as the `flutter-apk` workflow artifact. `app-name` is required and renames `app-*.apk` files to `<app-name>-*.apk` before upload. `build-mode` defaults to `release` and maps to `--release`, `--debug`, or `--profile`. `release-name` is required when uploading and used as both the release tag and release name. Set `upload-release-artifacts: true` to attach `build/app/outputs/flutter-apk/*.apk` to a release; it requires `contents: write`. `prerelease: true` marks the release as a prerelease. `clobber: true` overwrites artifacts with the same name. Creates the tag and release if missing.
+Builds split APKs with `flutter build apk --split-per-abi` and uploads them as the `flutter-apk` workflow artifact.
 
-For a rolling `develop` prerelease on push to `main`, pass `app-name: my-app`, `upload-release-artifacts: true`, `release-name: develop`, `prerelease: true`, and `clobber: true`.
+- `app-name` is required and renames `app-*.apk` to `<app-name>-*.apk`.
+- `build-mode` is `debug`, `profile`, or `release` (default).
+- `upload-release-artifacts: true` attaches `build/app/outputs/flutter-apk/*.apk` to a release and requires `contents: write`.
+- `release-name` is required when uploading and sets both the tag and release name.
+- `prerelease: true` marks the release as a prerelease.
+- `clobber: true` overwrites artifacts with the same name.
+
+Creates the tag and release if missing. For a rolling `develop` prerelease on push to `main`, pass `app-name: my-app`, `build-mode: debug`, `upload-release-artifacts: true`, `release-name: develop`, `prerelease: true`, and `clobber: true`.
 
 ```yaml
 permissions:
@@ -129,8 +136,7 @@ Requires:
   - `DOCKER_REGISTRY_USERNAME` variable
   - `DOCKER_REGISTRY_PASSWORD` secret
 
-Promotes `sha-<commit sha>` to `latest` and the release tag when `image-name` is set.
-Set `promote-image: false` to disable promotion.
+Uses `commit` (default `main`) and `fallback-bump` (default `patch`). Promotes `sha-<commit sha>` to `latest` and the release tag when `image-name` is set. Set `promote-image: false` to disable promotion.
 
 ```yaml
 permissions:
