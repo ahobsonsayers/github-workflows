@@ -18,7 +18,7 @@ Reusable GitHub Actions workflows consumed by projects as `ahobsonsayers/github-
 - `release.yaml` creates a tag and GitHub release from `commit`, maps `fallback-bump` to `default_bump`, skips PR events, and optionally promotes `sha-<commit>` to `latest` and the release tag.
 - `flutter-build.yaml` requires `app-name` and renames `app-*.apk` to `<app-name>-*.apk`. Always uploads the `flutter-apk` workflow artifact. `release-name` is required when uploading release artifacts and sets both release name and tag name. Release upload uses `softprops/action-gh-release` and can create the tag and release if missing. When `sign-build` is true, it checks the `KEYSTORE_BASE64` and `KEY_PROPERTIES` secrets, decodes the keystore to `android/upload-keystore.jks`, writes `android/key.properties`, and points its `storeFile` at the absolute keystore path before building.
 - Python lint reads the Python version from `pyproject.toml` and runs `uv sync --locked`, `uv run ruff check .`, `uv run ruff format --check .`, and `uv run ty check .`. Python test runs `uv sync --locked` and `uv run pytest .`.
-- Go lint reads the Go version from `go.mod` and runs `golangci-lint`. Flutter lint uses stable Flutter, `flutter analyze`, and `dart format --output=none --set-exit-if-changed .`.
+- Go lint reads the Go version from `go.mod` and runs `golangci-lint`. Flutter lint and build read the exact Flutter version from `pubspec.yaml`, which needs an exact `environment.flutter` version. Flutter lint runs `flutter analyze` and `dart format --output=none --set-exit-if-changed .`.
 
 ## Verification
 

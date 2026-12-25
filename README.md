@@ -104,6 +104,8 @@ jobs:
 
 ## Flutter Lint
 
+Both Flutter workflows read the exact Flutter version from `pubspec.yaml`, which requires an exact `environment.flutter` version.
+
 ```yaml
 permissions:
   contents: read
