@@ -10,6 +10,8 @@ Generic reusable GitHub workflows for my projects.
 - [Go Lint](#go-lint)
 - [Python Lint](#python-lint)
 - [Python Test](#python-test)
+- [Android Lint](#android-lint)
+- [Android Build](#android-build)
 - [Flutter Lint](#flutter-lint)
 - [Flutter Build](#flutter-build)
 - [Release](#release)
@@ -100,6 +102,71 @@ permissions:
 jobs:
   test:
     uses: ahobsonsayers/github-workflows/.github/workflows/python-test.yaml@main
+```
+
+## Android Lint
+
+Runs `./gradlew lint ktlintCheck` with Java 21 by default. Requires the ktlint Gradle plugin. Set `java-version` to override the Java version.
+
+```yaml
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    uses: ahobsonsayers/github-workflows/.github/workflows/android-lint.yaml@main
+```
+
+## Android Build
+
+Builds all APKs produced by `./gradlew assembleDebug` or `assembleRelease` and uploads them as the `android-apk` workflow artifact.
+
+- `app-name` is required and renames APKs to `<app-name>-*.apk`.
+- `build-mode` is `debug` or `release` (default).
+- `sign-build: true` signs the APKs with a release keystore. Requires these repository secrets:
+  - `KEYSTORE_BASE64`: base64-encoded keystore file
+  - `KEY_PROPERTIES`: contents of `key.properties`
+  Writes the keystore to `upload-keystore.jks` in the repository root, writes `KEY_PROPERTIES` to `key.properties` in the repository root, and points its `storeFile` at the absolute keystore path. The app module must load `key.properties` for its release signing config.
+- `upload-release-artifacts: true` attaches the built APKs to a release and requires `contents: write`.
+- `release-name` is required when uploading and sets both the tag and release name.
+- `prerelease: true` marks the release as a prerelease.
+- `clobber: true` overwrites artifacts with the same name.
+- `java-version` defaults to `21`.
+
+To build separate APKs per architecture, enable ABI splits in your app module's `build.gradle.kts`:
+
+```kotlin
+android {
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86_64")
+            isUniversalApk = false
+        }
+    }
+}
+```
+
+With ABI splits enabled, each build produces separate APKs such as `app-arm64-v8a-release.apk`. The workflow renames each one to `<app-name>-<abi>-<mode>.apk` and uploads all of them.
+
+Creates the tag and release if missing. For a rolling `develop` prerelease on push to `main`, pass `app-name: my-app`, `build-mode: debug`, `upload-release-artifacts: true`, `release-name: develop`, `prerelease: true`, and `clobber: true`.
+
+```yaml
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ahobsonsayers/github-workflows/.github/workflows/android-build.yaml@main
+    with:
+      app-name: my-app
+      release-name: v1.2.3
+      upload-release-artifacts: true
+      sign-build: true
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
 ```
 
 ## Flutter Lint
