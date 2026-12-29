@@ -90,6 +90,31 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version
+        id: resolve-version
+        run: |
+          VERSION_TAG=$(
+            git tag --points-at HEAD |
+              grep -m 1 -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' || true
+          )
+          if [ -n "$VERSION_TAG" ]; then
+            VERSION_NAME="${VERSION_TAG#v}"
+            VERSION_CODE="$(git rev-list --count HEAD)"
+          else
+            VERSION_NAME="$(git describe --tags --always)"
+            VERSION_NAME="${VERSION_NAME#v}"
+            VERSION_CODE="$RUN_NUMBER"
+          fi
+
+          {
+            echo "version-name=$VERSION_NAME"
+            echo "version-code=$VERSION_CODE"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
 
       - name: Configure Android signing
         if: inputs.sign-build
@@ -111,11 +136,25 @@ jobs:
 
       - name: Build debug APKs
         if: inputs.build-mode == 'debug'
-        run: ./gradlew assembleDebug
+        run: |
+          ./gradlew \
+            "-PversionName=$VERSION_NAME" \
+            "-PversionCode=$VERSION_CODE" \
+            assembleDebug
+        env:
+          VERSION_NAME: ${{ steps.resolve-version.outputs.version-name }}
+          VERSION_CODE: ${{ steps.resolve-version.outputs.version-code }}
 
       - name: Build release APKs
         if: inputs.build-mode == 'release'
-        run: ./gradlew assembleRelease
+        run: |
+          ./gradlew \
+            "-PversionName=$VERSION_NAME" \
+            "-PversionCode=$VERSION_CODE" \
+            assembleRelease
+        env:
+          VERSION_NAME: ${{ steps.resolve-version.outputs.version-name }}
+          VERSION_CODE: ${{ steps.resolve-version.outputs.version-code }}
 
       - name: Rename APKs
         run: |

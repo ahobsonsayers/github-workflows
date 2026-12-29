@@ -123,12 +123,24 @@ Builds all APKs produced by `./gradlew assembleDebug` or `assembleRelease` and u
 
 - `app-name` is required and renames APKs to `<app-name>-*.apk`.
 - `build-mode` is `debug` or `release` (default).
+- `versionName` is `git describe --tags --always` with a leading `v` stripped. If the commit has an exact `X.Y.Z` or `vX.Y.Z` tag it is that tag without `v`, and `versionCode` is the commit count; otherwise `versionCode` is the workflow run number.
+- `release-name` is required when uploading and sets both the tag and release name.
+- The workflow passes `-PversionName` and `-PversionCode` to Gradle. The app module must apply them, for example:
+
+```kotlin
+android {
+    defaultConfig {
+        versionName = providers.gradleProperty("versionName").orNull ?: "1.0"
+        versionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 1
+    }
+}
+```
+
 - `sign-build: true` signs the APKs with a release keystore. Requires these repository secrets:
   - `KEYSTORE_BASE64`: base64-encoded keystore file
   - `KEY_PROPERTIES`: contents of `key.properties`
   Writes the keystore to `upload-keystore.jks` in the repository root, writes `KEY_PROPERTIES` to `key.properties` in the repository root, and points its `storeFile` at the absolute keystore path. The app module must load `key.properties` for its release signing config.
 - `upload-release-artifacts: true` attaches the built APKs to a release and requires `contents: write`.
-- `release-name` is required when uploading and sets both the tag and release name.
 - `prerelease: true` marks the release as a prerelease.
 - `clobber: true` overwrites artifacts with the same name.
 - `java-version` defaults to `21`.
@@ -188,12 +200,13 @@ Builds split APKs with `flutter build apk --split-per-abi` and uploads them as t
 
 - `app-name` is required and renames `app-*.apk` to `<app-name>-*.apk`.
 - `build-mode` is `debug`, `profile`, or `release` (default).
+- `versionName` is `git describe --tags --always` with a leading `v` stripped. If the commit has an exact `X.Y.Z` or `vX.Y.Z` tag it is that tag without `v`, and `versionCode` is the commit count; otherwise `versionCode` is the workflow run number.
+- `release-name` is required when uploading and sets both the tag and release name.
 - `sign-build: true` signs the APKs with a release keystore. Requires these repository secrets:
   - `KEYSTORE_BASE64`: base64-encoded keystore file
-  - `KEY_PROPERTIES`: contents of `android/key.properties`
+  - `KEY_PROPERTIES`: contents of Android key properties file
   Writes the keystore to `android/upload-keystore.jks`, writes `KEY_PROPERTIES` to `android/key.properties`, and points its `storeFile` at the absolute keystore path.
 - `upload-release-artifacts: true` attaches `build/app/outputs/flutter-apk/*.apk` to a release and requires `contents: write`.
-- `release-name` is required when uploading and sets both the tag and release name.
 - `prerelease: true` marks the release as a prerelease.
 - `clobber: true` overwrites artifacts with the same name.
 
