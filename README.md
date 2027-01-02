@@ -119,7 +119,7 @@ jobs:
 
 ## Android Build
 
-Builds all APKs produced by `./gradlew assembleDebug` or `assembleRelease` and uploads them as the `android-apk` workflow artifact.
+Builds all APKs produced by `./gradlew assembleDebug` or `assembleRelease` and uploads them as the `android-apk-<build-mode>` workflow artifact.
 
 - `app-name` is required and renames APKs to `<app-name>-*.apk`.
 - `build-mode` is `debug` or `release` (default).
@@ -196,7 +196,7 @@ jobs:
 
 ## Flutter Build
 
-Builds split APKs with `flutter build apk --split-per-abi` and uploads them as the `flutter-apk` workflow artifact.
+Builds split APKs with `flutter build apk --split-per-abi` and uploads them as the `flutter-apk-<build-mode>` workflow artifact.
 
 - `app-name` is required and renames `app-*.apk` to `<app-name>-*.apk`.
 - `build-mode` is `debug`, `profile`, or `release` (default).
