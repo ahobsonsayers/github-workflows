@@ -172,7 +172,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: android-apk
+          name: android-apk-${{ inputs.build-mode }}
           path: '**/build/outputs/apk/**/*.apk'
 
       - name: Upload release artifacts

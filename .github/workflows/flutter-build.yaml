@@ -159,7 +159,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:
-          name: flutter-apk
+          name: flutter-apk-${{ inputs.build-mode }}
           path: build/app/outputs/flutter-apk/*.apk
 
       - name: Upload release artifacts
